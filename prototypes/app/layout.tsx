@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import Header from "@/app/components/header";
+import Footer from "@/app/components/footer";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -28,7 +29,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <a className="skip-link" href="#page-content">Skip to content</a>
         <Header />
         <div id="page-content" className="page-content">{children}</div>
-        <footer className="site-footer"><span>sentinel.</span><p>Concept prototype · Fictional examples · No real requests or payments</p><span>Cape Verde, closer.</span></footer>
+        <Footer />
       </body>
     </html>
   );

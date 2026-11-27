@@ -1,56 +1,57 @@
 "use client";
 
-import { useState } from "react";
+import { sampleProject } from "@/app/data/builder-project";
 import { builderStrings } from "@/app/data/builder-strings";
-import { resetBuilderWorkspace, setBuilderLang, useBuilderWorkspace } from "@/app/hooks/use-builder-workspace";
-import OfferView from "@/app/components/builder-app/offer-view";
-import StageWorkspace from "@/app/components/builder-app/stage-workspace";
-import PaymentStatus from "@/app/components/builder-app/payment-status";
+import { resetProjectWorkspace, setBuilderLang, useProjectWorkspace } from "@/app/hooks/use-project-workspace";
+import OfferCard from "@/app/components/builder-app/offer-card";
+import StageCard from "@/app/components/builder-app/stage-card";
 import ChangeRequest from "@/app/components/builder-app/change-request";
+import StageList from "@/app/components/stage-list";
+import ActivityLog from "@/app/components/activity-log";
 
-type Tab = "offer" | "stage" | "payments" | "change";
-const tabs: Tab[] = ["offer", "stage", "payments", "change"];
-
+// One page, no tabs. The top card always answers "what do I do now?"; everything else sits below it,
+// and the rarely used parts are folded away.
 export default function BuilderPage() {
-  const { workspace, status } = useBuilderWorkspace();
-  // null means "not chosen yet": open the offer until it is accepted, then the stage.
-  const [chosenTab, setChosenTab] = useState<Tab | null>(null);
-  const tab = chosenTab ?? (workspace.offer === "accepted" ? "stage" : "offer");
+  const { workspace, status } = useProjectWorkspace();
   const lang = workspace.lang;
   const t = builderStrings[lang];
-
-  function open(next: Tab) {
-    setChosenTab(next);
-    window.scrollTo({ top: 0 });
-  }
+  const accepted = workspace.offer === "accepted";
+  const statuses = Object.fromEntries(sampleProject.stages.map((stage) => {
+    const stageStatus = workspace.stages[stage.id].status;
+    return [stage.id, { status: stageStatus, label: t.stages.statusLabels[stageStatus] }];
+  }));
 
   function reset() {
-    if (window.confirm(t.resetConfirm)) {
-      resetBuilderWorkspace();
-      setChosenTab(null);
-    }
+    if (window.confirm(t.resetConfirm)) resetProjectWorkspace();
   }
 
-  return <main className="bw-main" lang={lang === "pt" ? "pt-CV" : "en"}>
-    <div className="bw-topbar">
-      <span className="sample-label"><span className="tiny-dot" /> {t.example}</span>
-      <button className="bw-lang" onClick={() => setBuilderLang(lang === "pt" ? "en" : "pt")}>{t.switchTo}</button>
+  return <main className="app" lang={lang === "pt" ? "pt-CV" : "en"}>
+    <div className="app-topbar">
+      <span className="pill">{t.example}</span>
+      <button className="link-button" onClick={() => setBuilderLang(lang === "pt" ? "en" : "pt")}>{t.switchTo}</button>
     </div>
 
-    <nav className="bw-tabs" aria-label={t.example}>
-      {tabs.map((item) => <button key={item} aria-current={tab === item ? "page" : undefined} onClick={() => open(item)}>{t.tabs[item]}</button>)}
-    </nav>
+    {accepted
+      ? <StageCard record={workspace.stages[sampleProject.stages[0].id]} storageFull={status === "unavailable"} lang={lang} t={t} />
+      : <OfferCard offer={workspace.offer} lang={lang} t={t} />}
 
-    <div className="bw-panel">
-      {tab === "offer" && <OfferView offer={workspace.offer} lang={lang} t={t} onOpenStage={() => open("stage")} />}
-      {tab === "stage" && <StageWorkspace record={workspace.stages["stage-1"]} offerAccepted={workspace.offer === "accepted"} storageFull={status === "unavailable"} lang={lang} t={t} onOpenOffer={() => open("offer")} onOpenPayments={() => open("payments")} />}
-      {tab === "payments" && <PaymentStatus workspace={workspace} lang={lang} t={t} />}
-      {tab === "change" && <ChangeRequest lang={lang} t={t} />}
-    </div>
+    {accepted && <section className="section">
+      <h2 className="section-title">{t.stages.title}</h2>
+      <StageList lang={lang} statuses={statuses} />
+    </section>}
 
-    <div className="draft-status">
-      <p role="status">{status === "saved" ? `✓ ${t.saved}` : status === "unavailable" ? t.storageUnavailable : t.storageEmpty}</p>
-      <button type="button" onClick={reset}>{t.reset}</button>
-    </div>
+    <details className="fold">
+      <summary>{t.history}</summary>
+      <ActivityLog events={workspace.events} lang={lang} simulatedLabel={t.simulated} />
+    </details>
+    {accepted && <details className="fold">
+      <summary>{t.change.title}</summary>
+      <ChangeRequest lang={lang} t={t} />
+    </details>}
+
+    <p className="app-foot">
+      <span>{status === "unavailable" ? t.storageUnavailable : t.saved}</span>
+      <button className="link-button" onClick={reset}>{t.reset}</button>
+    </p>
   </main>;
 }

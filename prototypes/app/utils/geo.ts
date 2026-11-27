@@ -20,7 +20,8 @@ export function readLocation(): Promise<GeoReading> {
         accuracyM: Math.round(position.coords.accuracy),
       }),
       (error) => resolve({ status: error.code === error.PERMISSION_DENIED ? "refused" : "unavailable" }),
-      { enableHighAccuracy: true, timeout: 15_000, maximumAge: 60_000 },
+      // maximumAge 0: never reuse a cached position. Evidence needs where the phone is now, not a minute ago.
+      { enableHighAccuracy: true, timeout: 15_000, maximumAge: 0 },
     );
   });
 }
