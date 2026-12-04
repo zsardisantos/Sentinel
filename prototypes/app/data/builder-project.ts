@@ -47,6 +47,7 @@ const foundationChecklist: ChecklistItem[] = [
 export const sampleProject = {
   id: "PRJ-palmarejo-t2",
   client: { name: "Maria Lopes", city: "Brockton, Massachusetts" },
+  builder: { id: "morabeza", name: "Morabeza Obras" }, // a sample team from data/builders.ts
   plot: { label: "Palmarejo, Praia, Santiago", lat: 14.9246, lng: -23.5285 },
   home: { pt: "T2, construção nova", en: "T2 new build" } satisfies Localized,
   bank: { pt: "Banco parceiro (exemplo)", en: "Partner bank (example)" } satisfies Localized,
